@@ -93,6 +93,25 @@ abstract class ConfigOptions {
     mapTo: (value) => value.key,
   );
 
+  /// Where the traffic no routing rule matches goes (#2979): the proxy (the default), or direct, so
+  /// only the rules' traffic uses the proxy, e.g. a few apps by process name.
+  static final defaultOutbound = PreferencesNotifier.create<DefaultOutbound, String>(
+    "default-outbound",
+    DefaultOutbound.proxy,
+    mapFrom: DefaultOutbound.fromKey,
+    mapTo: (value) => value.key,
+  );
+
+  /// Uses Wi-Fi, mobile data and Ethernet at once. Off by default: it spends mobile data while Wi-Fi
+  /// is on. Android reads the key too (Settings.networkBonding), to keep mobile data up.
+  static final networkBonding = PreferencesNotifier.create<bool, bool>("network-bonding", false);
+
+  /// iOS: Apple's push notifications (APNs) go through the VPN too (hiddify-app #3011). iOS keeps
+  /// them out of the tunnel unless its profile has both includeAllNetworks, the kill switch, and
+  /// excludeAPNs off (VPNManager.swift), so this works only while the kill switch is on. Not in
+  /// [preferences], like the kill switch.
+  static final killSwitchApplePush = PreferencesNotifier.create<bool, bool>("kill-switch-apple-push", false);
+
   static final ipv6Mode = PreferencesNotifier.create<IPv6Mode, String>(
     "ipv6-mode",
     IPv6Mode.ipv4Only,
@@ -712,6 +731,8 @@ abstract class ConfigOptions {
     "resolve-destination": resolveDestination,
     "block-quic": blockQuic,
     "unowned-tun": unownedTun,
+    "default-outbound": defaultOutbound,
+    "network-bonding": networkBonding,
     "ipv6-mode": ipv6Mode,
     "remote-dns-address": remoteDnsAddress,
     "remote-dns-domain-strategy": remoteDnsDomainStrategy,
@@ -998,14 +1019,17 @@ class ConfigOptionRepository with ExceptionHandler, InfraLogger {
     required SingboxConfigOption Function() getConfigOptions,
     bool Function() killSwitch = _off,
     bool Function() killSwitchCustomRouting = _off,
+    bool Function() killSwitchApplePush = _off,
   }) : _getConfigOptions = getConfigOptions,
        _killSwitch = killSwitch,
-       _killSwitchCustomRouting = killSwitchCustomRouting;
+       _killSwitchCustomRouting = killSwitchCustomRouting,
+       _killSwitchApplePush = killSwitchApplePush;
 
   final SharedPreferences preferences;
   final SingboxConfigOption Function() _getConfigOptions;
   final bool Function() _killSwitch;
   final bool Function() _killSwitchCustomRouting;
+  final bool Function() _killSwitchApplePush;
 
   static bool _off() => false;
 

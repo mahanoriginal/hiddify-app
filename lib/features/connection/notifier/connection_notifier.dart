@@ -389,3 +389,18 @@ class SingleCall {
 }
 
 /// Whether the core is hot reloading; only the connection button shows it.
+
+
+const serviceLossReconnectDelay = Duration(seconds: 3);
+
+bool shouldReconnectAfterServiceLoss({
+  required bool isDesktop,
+  required bool startedByUser,
+  required bool killSwitch,
+  required DateTime now,
+  required DateTime? lastReconnect,
+}) =>
+    !isDesktop &&
+    startedByUser &&
+    killSwitch &&
+    (lastReconnect == null || now.difference(lastReconnect) > const Duration(minutes: 2));

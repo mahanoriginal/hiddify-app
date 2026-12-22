@@ -11,6 +11,7 @@ environment:
   flutter: ^3.50.3
   
 dependencies:
+  web: ^1.1.1
   home_widget: ^0.11.0
   flutter:
     sdk: flutter

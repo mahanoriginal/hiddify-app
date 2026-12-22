@@ -87,6 +87,7 @@ final autoOptimizeBackgroundWatcherProvider = Provider<void>((ref) {
 });
 
 class AutoOptimizeNotifier extends Notifier<AutoOptimizeState> with AppLogger {
+  bool _running = false;
   DateTime? _lastDelayTestAt;
   String? _lastDelayTestProfileId;
 
@@ -99,7 +100,16 @@ class AutoOptimizeNotifier extends Notifier<AutoOptimizeState> with AppLogger {
   }
 
   Future<void> run({bool silent = false}) async {
-    if (state.isRunning) return;
+    if (_running || state.isRunning) return;
+    _running = true;
+    try {
+      await _run(silent: silent);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _run({bool silent = false}) async {
 
     final profile = ref.read(activeProfileProvider).value;
     if (profile == null) {
