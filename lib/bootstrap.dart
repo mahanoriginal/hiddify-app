@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:hiddify/core/analytics/analytics_controller.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/db/db.dart';
 import 'package:hiddify/core/db/db_error_prompt.dart';
@@ -19,7 +18,6 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/preferences/preferences_migration.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/system_color_schemes.dart';
-import 'package:hiddify/core/web/core_files.dart';
 import 'package:hiddify/core/widget/native_splash.dart';
 import 'package:hiddify/features/app/widget/app.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
@@ -27,7 +25,6 @@ import 'package:hiddify/features/chain/model/chain_enum.dart';
 import 'package:hiddify/features/chain/notifier/chain_profile_notifier.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/desktop_control/app_control_notifier.dart';
-import 'package:hiddify/features/home_widget/home_widget_background.dart';
 import 'package:hiddify/features/hotkeys/notifier/global_hotkeys_notifier.dart';
 import 'package:hiddify/features/log/data/log_data_providers.dart';
 import 'package:hiddify/features/profile/data/profile_data_providers.dart';
@@ -38,15 +35,12 @@ import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/riverpod_observer.dart';
 import 'package:hiddify/utils/utils.dart';
-import 'package:home_widget/home_widget.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
 import 'package:material_ui/material_ui.dart';
 
 Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async {
   NativeSplash.preserve(widgetsBinding);
-  // in the browser the app's files are its core's: before anything opens one
-  useCoreFiles();
   // phase 1 — console and the in-memory history, before the folders are known
   logStart();
   FlutterError.onError = Logger.logFlutterError;
@@ -74,12 +68,8 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   await _init("preferences", () => _awaitListened(container, sharedPreferencesProvider.future));
   // The ring starts at a safe default and only now learns the size the user
   // picked, since nothing could be read from disk before this point.
-  logRing.capacity = container.read(Preferences.logBufferSize);
-
-  final enableAnalytics = await _awaitListened(container, analyticsControllerProvider.future);
-  if (enableAnalytics) {
-    await _init("analytics", () => container.read(analyticsControllerProvider.notifier).enableAnalytics());
-  }
+  final configuredRing = container.read(Preferences.logBufferSize);
+  logRing.capacity = kReleaseMode && PlatformUtils.isAndroid ? (configuredRing > 250 ? 250 : configuredRing) : configuredRing;
 
   await _init("preferences migration", () async {
     try {
@@ -127,15 +117,6 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   await _init("translations", () => _awaitListened(container, translationsProvider.future));
 
   await _init("database", () => _openDatabase(container));
-  // the widget's setting buttons, profile pick and subscription update run without the app
-  // (home_widget_background), with this build's env
-  if (PlatformUtils.isAndroid || PlatformUtils.isIOS) {
-    await _safeInit("widget background", () async {
-      await useHomeWidgetAppGroup();
-      await HomeWidget.saveWidgetData<String>(homeWidgetEnvKey, env.name);
-      await HomeWidget.registerInteractivityCallback(homeWidgetBackgroundCallback);
-    });
-  }
 
   await _init("profile repository", () => _awaitListened(container, profileRepositoryProvider.future));
 
@@ -184,9 +165,10 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
     }
 
     if (PlatformUtils.isAndroid) {
-      await _safeInit("android display mode", () async {
-        await FlutterDisplayMode.setHighRefreshRate();
-      });
+      // Deferred so cold start on low-end Android devices is never blocked by display mode IPC.
+      unawaited(
+        FlutterDisplayMode.setHighRefreshRate().catchError((Object _) {}),
+      );
     }
   }
 

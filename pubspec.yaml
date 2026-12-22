@@ -1,7 +1,7 @@
 name: hiddify
 description: Cross Platform Multi Protocol Proxy Frontend.
 publish_to: "none"
-version: 6.1.1+60101
+version: 6.1.2+60102
 environment:
   sdk: ^3.10.4
   # ! IMPORTANT !
@@ -56,8 +56,6 @@ dependencies:
 
   url_launcher: ^6.2.5
   launch_at_startup: ^0.5.1
-  sentry: ^10.3.0
-  sentry_dart_plugin: ^2.4.1
   sqlite3: ^3.9.0
 
   path: ^1.9.0
@@ -74,7 +72,6 @@ dependencies:
   gap: ^3.0.1
   # percent_indicator_premium: ^0.0.2
   sliver_tools: ^0.2.12
-  upgrader: ^14.0.0
   version: ^3.0.2
   qr_flutter: ^4.1.0
   flutter_displaymode: ^0.6.0
@@ -86,7 +83,6 @@ dependencies:
   #flutter_easy_permission: ^1.1.2
   # flutter_easy_permission:
   #   git: https://github.com/MichaelStH/flutter_easy_permission.git
-  advanced_in_app_review: ^2.1.0
   world_flags: ^3.6.0
   fixnum: ^1.1.0
   # # for using protobuf install protoc from this link -> https://github.com/protocolbuffers/protobuf/releases
@@ -95,8 +91,6 @@ dependencies:
   # # then add path to "environment variable" e.g. -> C:\Users\%USERPROFILE%\AppData\Local\Pub\Cache\global_packages\protoc_plugin\bin
   protobuf: ^5.0.0
   grpc: ^4.0.1
-  # the web build's files are its core's (core_files_web.dart), reached by synchronous requests
-  web: ^1.1.1
   dynamic_color: ^2.1.0
   flutter_typeahead: ^7.0.1
   # flutter_platform_widgets: ^7.0.1
@@ -126,7 +120,6 @@ dependencies:
   cupertino_ui: ^1.1.7
   zxing2: ^0.2.4
   dbus: ^0.7.15
-  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:

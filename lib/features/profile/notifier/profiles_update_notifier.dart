@@ -21,7 +21,7 @@ typedef ProfileUpdateStatus = ({String name, bool success});
 @Riverpod(keepAlive: true)
 class ForegroundProfilesUpdateNotifier extends _$ForegroundProfilesUpdateNotifier with AppLogger {
   static const prefKey = "profiles_update_check";
-  static const interval = Duration(minutes: 15);
+  static const interval = Duration(hours: 6);
 
   /// When each failing profile's update fell due, by id: until one succeeds.
   static const failingKey = "profiles_update_failing_since";

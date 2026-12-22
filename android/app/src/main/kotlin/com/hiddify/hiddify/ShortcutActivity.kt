@@ -116,7 +116,7 @@ class ShortcutActivity : Activity(), ServiceConnection.Callback {
 
     companion object {
         /** The static shortcuts of res/xml/shortcuts.xml. */
-        const val ACTION_CONNECT = "com.hiddify.app.CONNECT"
-        const val ACTION_DISCONNECT = "com.hiddify.app.DISCONNECT"
+        const val ACTION_CONNECT = "com.mahanoriginal.hiddifyopt.CONNECT"
+        const val ACTION_DISCONNECT = "com.mahanoriginal.hiddifyopt.DISCONNECT"
     }
 }

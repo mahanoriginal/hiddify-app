@@ -29,9 +29,6 @@ import com.hiddify.hiddify.constant.Status
 import com.hiddify.hiddify.widget.HomeWidget
 import com.hiddify.hiddify.utils.coreSetupOptions
 import com.hiddify.hiddify.utils.GrpcClientProvider
-import com.hiddify.core.api.v2.hcore.ChangeHiddifySettingsRequest
-import com.hiddify.core.api.v2.hcore.GrpcCoreClient
-import com.hiddify.core.api.v2.hcore.MessageType
 
 import com.hiddify.core.redirectStderr
 import com.hiddify.core.cancelStart as coreCancelStart
@@ -39,7 +36,6 @@ import com.hiddify.core.clearCoreStoppedListener
 import com.hiddify.core.close as coreClose
 import com.hiddify.core.pause as corePause
 import com.hiddify.core.setCoreStoppedListener
-import com.hiddify.core.getServerPublicKey
 import com.hiddify.core.setupWithPlatform
 import com.hiddify.core.start as coreStart
 import com.hiddify.core.stop as coreStop
@@ -113,43 +109,7 @@ class BoxService(
          * the service without a core, on "Connecting". A start without the extra is the system's
          * (always-on, a restart), with no app to start the core: the service starts it.
          */
-        const val EXTRA_START_CORE = "com.hiddify.app.START_CORE"
-
-        /** In the base folder: the app's options as they are now ([sendStartOptions]). */
-        const val START_OPTIONS_FILE = "core_start_options.json"
-
-        /**
-         * The service with a connection, up or on its way: one at a time, as the core is one per
-         * process. Main thread.
-         */
-        private var current: BoxService? = null
-
-        /** The start intent's extra of [move]: the service first stops the one [current]. */
-        private const val EXTRA_MOVE = "com.hiddify.app.MOVE"
-
-        /**
-         * Moves the connection to the service of the mode now set ([Settings.serviceClass]): VPN
-         * and proxy only are two services. The running one calls it when the mode changes
-         * while no app UI runs (the widget's tap): an app UI that runs moves the connection
-         * itself, stopping and starting it, and asks for the VPN permission when it must
-         * (ConfigOptionNotifier). The new one is started while the old one is still in the
-         * foreground, which lets a foreground service start from the background; it stops the
-         * old one first and starts the core itself ([sendStartOptions]). Nothing to move: nothing
-         * done. Main thread.
-         */
-        private fun move() {
-            if (MainActivity.uiRunning) return
-            val old = current ?: return
-            if (old.service.javaClass == Settings.serviceClass()) return
-            val intent = Intent(Application.application, Settings.serviceClass())
-                .putExtra(EXTRA_START_CORE, true)
-                .putExtra(EXTRA_MOVE, true)
-            try {
-                ContextCompat.startForegroundService(Application.application, intent)
-            } catch (e: Exception) {
-                Log.e(TAG, "cannot move to the mode's service", e)
-            }
-        }
+        const val EXTRA_START_CORE = "com.mahanoriginal.hiddifyopt.START_CORE"
 
         /** Starts the service; [startCore] when no app UI starts the core over gRPC. */
         fun start(startCore: Boolean) {
@@ -258,7 +218,6 @@ class BoxService(
             }
 
             DefaultNetworkMonitor.start()
-            BondedNetworks.start()
             activePlatformInterface = platformInterface
             // 2 = GRPC_BACKGROUND (mTLS), 4 = GRPC_BACKGROUND_INSECURE. Must match the core close.
             grpcSetupMode = if (GrpcClientProvider.usesMutualTls) 2 else 4
@@ -268,14 +227,6 @@ class BoxService(
                     platformInterface,
                 )
                 // the core trusts the client certificate stored in the base folder by itself
-                // the widget's background engine (home_widget) has no method channel to ask for
-                // the server certificate: it reads it beside the client identity. Only this core's:
-                // without it the widget sends its taps to the app (HomeWidget.coreReachable)
-                runCatching {
-                    val serverCert = File(File(Settings.baseDir, "grpc"), "server.pem")
-                    serverCert.delete()
-                    if (grpcSetupMode == 2) serverCert.writeBytes(getServerPublicKey())
-                }.onFailure { Log.w(TAG, "server certificate not written", it) }
                 setCoreStoppedListener(coreStoppedListener)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -285,8 +236,6 @@ class BoxService(
             coroutineContext.ensureActive()
 
             if (startCore) {
-                sendStartOptions()?.let { return StartFailure(Alert.StartService, it) }
-                coroutineContext.ensureActive()
                 coreStart("", "")
                 coroutineContext.ensureActive()
             }
@@ -304,33 +253,6 @@ class BoxService(
             // a stop had the core give this start up (cancelStart): the stop tears down
             coroutineContext.ensureActive()
             return StartFailure(Alert.StartService, e.message)
-        }
-    }
-
-    /**
-     * Sends the core the app's options as they are now, which the app keeps in
-     * [START_OPTIONS_FILE] (home_widget_sync, home_widget_background), before it starts the
-     * active profile without the app. Without them the core starts with the options it was last
-     * sent, from before a setting changed while it was stopped. Whether there is a TUN is this
-     * service's own: the file may still be on its way when the mode just changed ([move]), and
-     * a proxy service can not open a TUN. Says why it failed.
-     * TODO(core): once the core keeps the app's settings itself, this file goes.
-     */
-    private fun sendStartOptions(): String? {
-        val file = File(Settings.baseDir, START_OPTIONS_FILE).takeIf { it.isFile } ?: return null
-        return try {
-            val options = org.json.JSONObject(file.readText()).put("enable-tun", service is VPNService)
-            // GrpcCoreClient made directly, never GrpcClient.create(CoreClient::class): that finds
-            // the class by name with reflection, which a release build's R8 renaming broke, so
-            // every start without the app (tile, widget, always-on, boot) failed (see
-            // ServiceNotification, hiddify-app#2949). proguard-rules.pro keeps the classes too.
-            val client = GrpcCoreClient(GrpcClientProvider.grpcClient(grpcSetupMode == 2))
-            val reply = client.ChangeHiddifySettings()
-                .executeBlocking(ChangeHiddifySettingsRequest(hiddify_settings_json = options.toString()))
-            if (reply.message_type == MessageType.EMPTY) null else "${reply.message_type} ${reply.message}"
-        } catch (e: Exception) {
-            Log.e(TAG, "the app's options were not sent", e)
-            e.message ?: e.toString()
         }
     }
 
@@ -476,7 +398,6 @@ class BoxService(
         }
         Log.i(TAG, "core closed in ${System.currentTimeMillis() - closeStart}ms")
         // after the core: until it is closed it may still ask for the default network
-        BondedNetworks.stop()
         DefaultNetworkMonitor.stop()
         withContext(Dispatchers.Main) {
             if (failure != null) {
@@ -485,9 +406,6 @@ class BoxService(
                 }
             }
             status.value = Status.Stopped
-            if (current === this@BoxService) current = null
-            modeWatch?.let { Settings.unwatch(it) }
-            modeWatch = null
             notification.close()
             if (block) {
                 // in the foreground, saying so, for as long as it blocks
@@ -498,9 +416,6 @@ class BoxService(
             }
         }
     }
-
-    /** A change of the service mode moves the connection ([move]). */
-    private var modeWatch: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     /** Turning the kill switch off lets the traffic out of a block. */
     private var killSwitchWatch: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -542,12 +457,6 @@ class BoxService(
             service.stopSelf()
             return StartCommand.NOT_RUNNING
         }
-        // Android's restart after the process crashed, natively (the core) or not: the same start
-        // would crash again, in the background, and be restarted again. The VPN stays stopped,
-        // as after any failed start; the crash is recorded and offered when the app opens.
-        if (StartCommand.isRestartAfterCrash(intent == null, AppCrashRecorder.lastExitReason(service))) {
-            return stopAfterCrash()
-        }
         if (intent == null) Log.i(TAG, "restarted by Android after it ended the process")
         val startCore = intent?.getBooleanExtra(EXTRA_START_CORE, true) ?: true
         // Already up, and in the foreground: ignore duplicate start intents. Still sticky: the
@@ -569,22 +478,6 @@ class BoxService(
         if (status.value == Status.Starting) {
             return StartCommand.forStart(Status.Starting)
         }
-        // [move]: the old service goes down first, then this one starts as any start
-        val moving = intent?.takeIf { it.getBooleanExtra(EXTRA_MOVE, false) }
-        val old = current?.takeIf { it !== this }
-        if (moving != null && old != null) {
-            old.stopService()
-            GlobalScope.launch(Dispatchers.Main) {
-                var i = 0
-                while (current === old && i < 50) {
-                    delay(200)
-                    i++
-                }
-                if (current == null) onStartCommand(Intent(moving).apply { removeExtra(EXTRA_MOVE) })
-                else service.stopSelf()
-            }
-            return StartCommand.forStart(Status.Stopping)
-        }
         // A stop is still tearing down the core/VPN; wait then start so reconnect
         // after disconnect does not hit CreateService from a raced core setup. Sticky like any
         // start: the VPN this brings up must come back if Android ends the process.
@@ -602,8 +495,6 @@ class BoxService(
         status.value = Status.Starting
         // a start takes the block over: it puts its own up while the core starts
         Settings.killSwitchBlocked = false
-        current = this
-        if (modeWatch == null) modeWatch = Settings.watchServiceMode { move() }
 
         registerReceiver()
 
@@ -656,23 +547,6 @@ class BoxService(
         return StartCommand.RUNNING
     }
 
-    /**
-     * Android started the sticky service again after the process crashed while it ran
-     * ([StartCommand.isRestartAfterCrash]): the core is not started again. The VPN ends as a
-     * failed start does in [teardown]: the user's connection is over (startedByUser), and with
-     * the kill switch on the traffic stays blocked until the user stops or connects again, since
-     * the core went down without a stop. Main thread.
-     */
-    private fun stopAfterCrash(): Int {
-        Log.w(TAG, "restarted by Android after the process crashed: not starting the core again")
-        Settings.startedByUser = false
-        val block = KillSwitch.on && service is VPNService
-        Settings.killSwitchBlocked = block
-        if (block) return restoreBlock()
-        service.stopSelf()
-        return StartCommand.NOT_RUNNING
-    }
-
     fun onBind(intent: Intent): IBinder {
         return binder
     }
@@ -699,7 +573,7 @@ class BoxService(
     internal fun sendNotification(notification: Notification) {
         return
         val builder =
-            NotificationCompat.Builder(service, notification.identifier).setShowWhen(false)
+            NotificationCompat.Builder(service, "hiddify_opt_${notification.identifier}").setShowWhen(false)
                 .setContentTitle(notification.title).setContentText(notification.body)
                 .setOnlyAlertOnce(true).setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -727,8 +601,8 @@ class BoxService(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Application.notification.createNotificationChannel(
                     NotificationChannel(
-                        notification.identifier,
-                        notification.typeName,
+                        "hiddify_opt_${notification.identifier}",
+                        "Hiddify Opt: ${notification.typeName}",
                         NotificationManager.IMPORTANCE_HIGH,
                     ),
                 )

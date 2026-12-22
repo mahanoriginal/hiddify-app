@@ -9,9 +9,9 @@
         android:shortcutLongLabel="@string/shortcut_connect"
         android:shortcutShortLabel="@string/shortcut_connect">
         <intent
-            android:action="com.hiddify.app.CONNECT"
+            android:action="com.mahanoriginal.hiddifyopt.CONNECT"
             android:targetClass="com.hiddify.hiddify.ShortcutActivity"
-            android:targetPackage="app.hiddify.com" />
+            android:targetPackage="com.mahanoriginal.hiddifyopt" />
     </shortcut>
 
     <shortcut
@@ -20,9 +20,9 @@
         android:shortcutLongLabel="@string/shortcut_disconnect"
         android:shortcutShortLabel="@string/shortcut_disconnect">
         <intent
-            android:action="com.hiddify.app.DISCONNECT"
+            android:action="com.mahanoriginal.hiddifyopt.DISCONNECT"
             android:targetClass="com.hiddify.hiddify.ShortcutActivity"
-            android:targetPackage="app.hiddify.com" />
+            android:targetPackage="com.mahanoriginal.hiddifyopt" />
     </shortcut>
 
     <shortcut
@@ -33,6 +33,6 @@
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="com.hiddify.hiddify.ShortcutActivity"
-            android:targetPackage="app.hiddify.com" />
+            android:targetPackage="com.mahanoriginal.hiddifyopt" />
     </shortcut>
 </shortcuts>

@@ -31,7 +31,7 @@
         android:name=".Application"
         android:banner="@mipmap/ic_banner"
         android:icon="@mipmap/ic_launcher"
-        android:label="Hiddify"
+        android:label="Hiddify Opt"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -93,13 +93,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="hiddify" />
-                <data android:scheme="v2ray" />
-                <data android:scheme="v2rayn" />
-                <data android:scheme="v2rayng" />
-                <data android:scheme="clash" />
-                <data android:scheme="clashmeta" />
-                <data android:scheme="sing-box" />
+                <data android:scheme="hiddifyopt" />
 
                 <!-- <data android:host="import" />
                 <data android:host="install-config" />
@@ -134,7 +128,7 @@
             android:name=".OpenFileActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Hiddify"
+            android:label="Hiddify Opt"
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -152,46 +146,11 @@
             </intent-filter>
         </activity>
 
-        <!-- home_widget: runs the widget's setting buttons, profile pick and subscription update
-             without the app (HomeWidget.background, home_widget_background.dart) -->
-        <receiver
-            android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
-            </intent-filter>
-        </receiver>
-        <!-- The home screen widget, in four sizes (HomeWidget.kt): 4x1, 2x2, 4x2 and 4x4. They
-             update only when the app or the VPN service tells them to. -->
-        <!-- 4x1 -->
-        <receiver
-            android:name=".widget.HiddifyWidgetBar"
-            android:exported="false"
-            android:label="Hiddify">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hiddify_widget_bar" />
-        </receiver>
-        <!-- 2x2 -->
-        <receiver
-            android:name=".widget.HiddifyWidgetSmall"
-            android:exported="false"
-            android:label="Hiddify">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hiddify_widget_small" />
-        </receiver>
-        <!-- 4x2: the name of the one widget before 6.1, kept for the widgets added then -->
+        <!-- The home screen widget. It updates only when the app or the VPN service tells it to. -->
         <receiver
             android:name=".widget.HiddifyWidgetProvider"
             android:exported="false"
-            android:label="Hiddify">
+            android:label="Hiddify Opt">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -199,20 +158,8 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hiddify_widget_info" />
         </receiver>
-        <!-- 4x4 -->
-        <receiver
-            android:name=".widget.HiddifyWidgetLarge"
-            android:exported="false"
-            android:label="Hiddify">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hiddify_widget_large" />
-        </receiver>
 
-        <!-- a widget's settings (its buttons): the launcher opens it when the widget is added
+        <!-- a widget's settings (size, buttons): the launcher opens it when the widget is added
              and on "reconfigure"; it sets up only this app's widgets. It keeps itself through a
              rotation: its views are made in code, and a new activity would forget what was picked -->
         <activity
@@ -275,11 +222,5 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- OpenGL instead of Vulkan, until the Flutter in use has flutter/flutter#196902: with Vulkan,
-             closing the app's window can abort the process, and the VPN with it (docs/platforms.md).
-             ImpellerBackend=opengles is ignored in release builds; this one is not. -->
-        <meta-data
-            android:name="io.flutter.embedding.android.EnableImpeller"
-            android:value="false" />
     </application>
 </manifest>

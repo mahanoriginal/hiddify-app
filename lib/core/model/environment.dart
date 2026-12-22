@@ -2,13 +2,12 @@ import 'dart:io';
 
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hiddify/utils/platform_utils.dart';
 
 enum Environment {
   prod,
   dev;
 
-  static const sentryDSN = String.fromEnvironment("sentry_dsn");
+  static const sentryDSN = "";
 
   // The commit this build was made from, 7 characters (the Makefile sets it); empty in a build
   // made without it, such as `flutter run`
@@ -37,9 +36,8 @@ enum Release {
   final String key;
 
   /// The app finds and installs its own updates only outside a store: a store updates its apps
-  /// itself, and does not allow an app to offer another way. In a browser the page is what its
-  /// server serves: there is nothing to install.
-  bool get allowCustomUpdateChecker => this == general && !kIsWeb;
+  /// itself, and does not allow an app to offer another way.
+  bool get allowCustomUpdateChecker => this == general;
 
   /// The release of this build: what it was built as, else what it runs as. An iOS app is updated
   /// by the store that installed it (or the way it was sideloaded), never by the app; an MSIX
@@ -48,11 +46,11 @@ enum Release {
     const defined = String.fromEnvironment("release");
     if (Release.values.firstOrNullWhere((e) => e.key == defined) case final release?) return release;
     if (kIsWeb) return general;
-    if (PlatformUtils.isIOS) return appStore;
+    if (Platform.isIOS) return appStore;
     // only the Mac App Store build runs sandboxed: it never updates itself nor asks for root,
     // even when built without the define
-    if (PlatformUtils.isMacOS && Platform.environment.containsKey('APP_SANDBOX_CONTAINER_ID')) return appStore;
-    if (PlatformUtils.isWindows && isMsix(Platform.resolvedExecutable)) return microsoftStore;
+    if (Platform.isMacOS && Platform.environment.containsKey('APP_SANDBOX_CONTAINER_ID')) return appStore;
+    if (Platform.isWindows && isMsix(Platform.resolvedExecutable)) return microsoftStore;
     return general;
   }
 

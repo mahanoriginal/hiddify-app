@@ -1,6 +1,4 @@
 import 'package:hiddify/core/app_info/app_info_provider.dart';
-import 'package:hiddify/core/localization/locale_preferences.dart';
-import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/utils/preferences_utils.dart';
@@ -10,29 +8,9 @@ import 'package:hiddify/features/app_update/model/remote_version_entity.dart';
 import 'package:hiddify/features/app_update/notifier/app_update_state.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:upgrader/upgrader.dart';
 import 'package:version/version.dart';
 
 part 'app_update_notifier.g.dart';
-
-/// The store's own update prompt, where a store lookup works: Google Play, and the App Store on
-/// iOS. Null elsewhere: outside a store the app checks its releases itself (AppUpdateNotifier),
-/// the Mac App Store and the Microsoft Store update their apps on their own, and a Mac App Store
-/// lookup by bundle id would find the iOS app, which has the same one.
-@riverpod
-Upgrader? upgrader(Ref ref) {
-  final release = ref.watch(appInfoProvider).requireValue.release;
-  final store = switch (release) {
-    Release.googlePlay when PlatformUtils.isAndroid => UpgraderPlayStore(),
-    Release.appStore when PlatformUtils.isIOS => UpgraderAppStore(),
-    _ => null,
-  };
-  if (store == null) return null;
-  return Upgrader(
-    storeController: UpgraderStoreController(onAndroid: () => store, oniOS: () => store),
-    messages: UpgraderMessages(code: ref.watch(localePreferencesProvider).languageCode),
-  );
-}
 
 @Riverpod(keepAlive: true)
 class AppUpdateNotifier extends _$AppUpdateNotifier with AppLogger {

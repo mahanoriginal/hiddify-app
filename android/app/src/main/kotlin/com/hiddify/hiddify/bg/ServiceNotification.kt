@@ -50,7 +50,7 @@ import kotlinx.coroutines.CancellationException
 class ServiceNotification(private val status: MutableLiveData<Status>, private val service: Service) : BroadcastReceiver() {
     companion object {
         private const val notificationId = 1
-        private const val notificationChannel = "service"
+        private const val notificationChannel = "hiddify_opt_service"
         private const val speedInterval = 1_000L
         private const val idleInterval = 5_000L
         val flags =
@@ -135,7 +135,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     fun show(profileName: String, @StringRes contentTextId: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Application.notification.createNotificationChannel(
-                NotificationChannel(notificationChannel, "hiddify service", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(notificationChannel, "Hiddify Opt Service", NotificationManager.IMPORTANCE_LOW)
             )
         }
         synchronized(lock) {

@@ -25,7 +25,7 @@ const _geositeUrl = 'https://raw.githubusercontent.com/SagerNet/sing-geosite/rul
 enum BuiltinRule {
   bypassLan(enabledByDefault: true),
   systemDirect(enabledByDefault: false),
-  blockAds(enabledByDefault: false),
+  blockAds(enabledByDefault: true),
   bypassRegion(enabledByDefault: true);
 
   const BuiltinRule({required this.enabledByDefault});
@@ -260,6 +260,29 @@ class RulesNotifier extends _$RulesNotifier with AppLogger {
   Future<void> updateEnabled(bool enabled, int listOrder) async {
     final current = state;
     current.firstWhere((rule) => rule.listOrder == listOrder).enabled = enabled;
+    state = current.toList();
+    await _updateFile();
+  }
+
+  /// Reads whether a built-in rule is currently enabled.
+  bool isBuiltinEnabled(BuiltinRule builtin) {
+    for (final rule in state) {
+      if (BuiltinRule.of(rule) == builtin) return rule.enabled;
+    }
+    return builtin.enabledByDefault;
+  }
+
+  /// Enables or disables a built-in rule by enum key (used by Auto Optimize & Undo).
+  Future<void> setBuiltinEnabled(BuiltinRule builtin, bool enabled) async {
+    final current = state;
+    var changed = false;
+    for (final rule in current) {
+      if (BuiltinRule.of(rule) == builtin && rule.enabled != enabled) {
+        rule.enabled = enabled;
+        changed = true;
+      }
+    }
+    if (!changed) return;
     state = current.toList();
     await _updateFile();
   }
