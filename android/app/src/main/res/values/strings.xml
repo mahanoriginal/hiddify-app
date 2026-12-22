@@ -54,4 +54,5 @@
     <string name="widget_c_buttons_hint">Shown in a row under the widget</string>
     <string name="widget_c_save">Save</string>
     <string name="widget_c_no_profiles">Open Hiddify Opt once to list your profiles here.</string>
+    <string name="widget_close">Close</string>
 </resources>
