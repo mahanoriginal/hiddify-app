@@ -106,3 +106,5 @@
 - [ ] **Iran Routing & Leak Check:** While connected, open an `.ir` site (loads fast/direct), open an ad-heavy page (ads blocked), and run the built-in Leak Test (no ISP DNS or IPv6 leaks).
 - [ ] **Kill Switch & Network Switch:** Toggle Wi-Fi off to mobile data and back; confirm tunnel stays protected and recovers automatically without hanging.
 - [ ] **Restart Persistence:** Force-close and reopen **Hiddify Opt**; confirm cold start is fast, no update/Telegram/crash popups appear, and the optimized state + Undo option persist.
+
+Build note: retry after transient Gradle plugin resolution failure (AGP 9.3.1 not found, likely Maven rate limiting).
