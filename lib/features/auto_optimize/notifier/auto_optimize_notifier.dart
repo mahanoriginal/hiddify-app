@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fpdart/fpdart.dart' show unit;
 import 'package:hiddify/core/model/constants.dart';
@@ -426,7 +427,7 @@ class AutoOptimizeNotifier extends Notifier<AutoOptimizeState> with AppLogger {
     int effectiveScore(OutboundInfo item) {
       final type = item.type.toLowerCase();
       final isUdp = udpPreferredProtocols.any((p) => type.contains(p));
-      return isUdp ? (item.urlTestDelay - _kUdpBonusMs).clamp(1, 65000) : item.urlTestDelay;
+      return isUdp ? (item.urlTestDelay - _kUdpBonusMs).clamp(1, 65000).toInt() : item.urlTestDelay;
     }
 
     candidates.sort((a, b) => effectiveScore(a).compareTo(effectiveScore(b)));
@@ -466,23 +467,7 @@ class AutoOptimizeNotifier extends Notifier<AutoOptimizeState> with AppLogger {
     await _prefs.setString(_kStateKey, _encodeState(value));
   }
 
-  String _encodeState(AutoOptimizeState value) {
-    final map = value.toPersistedJson();
-    return '{"summary":${_jsonStr(map['summary'] as String?)},'
-        '"notes":[${(map['notes'] as List<String>).map(_jsonStr).join(',')}],'
-        '"selectedServer":${_jsonStr(map['selectedServer'] as String?)},'
-        '"selectedDelayMs":${map['selectedDelayMs'] ?? 'null'},'
-        '"isOptimized":${map['isOptimized']},'
-        '"lastOptimizedAt":${_jsonStr(map['lastOptimizedAt'] as String?)}}';
-  }
-
-  String _jsonStr(String? s) {
-    if (s == null) return 'null';
-    final escaped = s.replaceAll(r'', r'\').replaceAll('"', r'"').replaceAll('
-', r'
-');
-    return '"$escaped"';
-  }
+  String _encodeState(AutoOptimizeState value) => jsonEncode(value.toPersistedJson());
 
   String _cleanTag(String tag) => tag.replaceFirst(RegExp(r'§[^]*'), '').trim();
 }
